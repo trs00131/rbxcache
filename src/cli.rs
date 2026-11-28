@@ -11,11 +11,7 @@ use std::collections::BTreeMap;
 use std::path::{Path, PathBuf};
 
 #[derive(Parser)]
-#[command(
-    name = "trscache",
-    version,
-    about = "Roblox asset cache viewer and editor by TRS.\nRun without a command to open the window."
-)]
+#[command(name = "trscache", version, about = "Roblox asset cache viewer and editor by TRS.\nRun without a command to open the window.")]
 pub struct Args {
     /// Folder holding rbx-storage.db [default: the Roblox client's own folder]
     #[arg(long, global = true)]

@@ -775,10 +775,7 @@ impl App {
         // egui's bundled fonts carry no Japanese glyphs, so without this
         // every Japanese label would render as boxes.
         let mut fonts = egui::FontDefinitions::default();
-        fonts.font_data.insert(
-            "jp".to_owned(),
-            egui::FontData::from_static(include_bytes!("../assets/jp-font.ttf")).into(),
-        );
+        fonts.font_data.insert("jp".to_owned(), egui::FontData::from_static(include_bytes!("../assets/jp-font.ttf")).into());
         if let Some(family) = fonts.families.get_mut(&egui::FontFamily::Proportional) {
             family.insert(0, "jp".to_owned());
         }
@@ -3911,11 +3908,7 @@ impl App {
 
     fn configs_page(&mut self, ui: &mut egui::Ui, actions: &mut Vec<Action>) {
         let signed_in = !self.accounts.is_empty();
-        self.page_header(
-            ui,
-            "設定",
-            "適用したままになる差し替えルール。オンにした物はRobloxがダウンロードする物に被せ、オフにすると元に戻ります。",
-        );
+        self.page_header(ui, "設定", "適用したままになる差し替えルール。オンにした物はRobloxがダウンロードする物に被せ、オフにすると元に戻ります。");
         let idle = self.busy().is_none();
         let t = self.entrance(ui.ctx(), 1);
         ui.scope(|ui| {
@@ -4220,10 +4213,8 @@ impl App {
                            without an account there is nothing to fetch. Browsing, previews and the rest of TRS Cache work as before.";
                 ui.add(egui::Label::new(egui::RichText::new(why).color(theme::TEXT)).wrap());
                 ui.add(
-                    egui::Label::new(
-                        egui::RichText::new("メインアカウントでも使えますが、サブアカウント推奨です。").strong().color(theme::DANGER),
-                    )
-                    .wrap(),
+                    egui::Label::new(egui::RichText::new("メインアカウントでも使えますが、サブアカウント推奨です。").strong().color(theme::DANGER))
+                        .wrap(),
                 );
                 ui.add_space(4.0);
                 if ui.add(primary_button("Go to the Account page")).clicked() {
@@ -4320,7 +4311,9 @@ impl App {
                         );
                     }
                     Outcome::Gone => drop(ui.colored_label(theme::WARN, "Roblox has no asset with this ID.")),
-                    Outcome::Withheld => drop(ui.colored_label(theme::WARN, "This is a 3D model or mesh. TRS Cache does not download or swap those.")),
+                    Outcome::Withheld => {
+                        drop(ui.colored_label(theme::WARN, "This is a 3D model or mesh. TRS Cache does not download or swap those."))
+                    }
                     Outcome::Failed(why) => drop(ui.colored_label(theme::DANGER, format!("The lookup failed: {why}"))),
                     Outcome::Denied(_) => self.pick_by_ear(ui, found, playing, actions),
                 }
@@ -4423,11 +4416,7 @@ impl App {
     }
 
     fn packs_page(&mut self, ui: &mut egui::Ui, actions: &mut Vec<Action>) {
-        self.page_header(
-            ui,
-            "パック",
-            "公開されているパックの一覧です。適用すると設定をダウンロードし、変更内容を表示してから読み込みます。",
-        );
+        self.page_header(ui, "パック", "公開されているパックの一覧です。適用すると設定をダウンロードし、変更内容を表示してから読み込みます。");
         let fetching = self.catalog_job.is_some();
         ui.horizontal(|ui| {
             if ui.add_enabled(!fetching, egui::Button::new("更新")).on_hover_text("一覧を取り直す").clicked() {
@@ -4498,7 +4487,8 @@ impl App {
             ui.add_space((1.0 - t) * 12.0);
             ui.label(egui::RichText::new("TRS").font(egui::FontId::new(46.0, theme::wordmark_font())).color(theme::SPLASH_INK));
             ui.label(
-                egui::RichText::new(format!("TRS Cache {}  -  Robloxのアセットキャッシュを、その場所で編集する", update::CURRENT)).color(theme::MUTED),
+                egui::RichText::new(format!("TRS Cache {}  -  Robloxのアセットキャッシュを、その場所で編集する", update::CURRENT))
+                    .color(theme::MUTED),
             );
         });
         ui.add_space(12.0);
