@@ -10,7 +10,7 @@ use serde::Deserialize;
 use std::time::Duration;
 
 const BUNDLED: &str = include_str!("../changelog.json");
-const LATEST: &str = "https://raw.githubusercontent.com/PirxcyFinal/rbxcache/main/changelog.json";
+const LATEST: &str = "https://raw.githubusercontent.com/trs00131/rbxcache/main/changelog.json";
 
 #[derive(Clone, Debug, PartialEq, Deserialize)]
 pub struct Version {

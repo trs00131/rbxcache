@@ -1,0 +1,1 @@
+{"replacement_rules":[{"enabled":true,"mode":"remove","name":"no textures","replace_ids":["Texture"]},{"enabled":true,"mode":"id","name":"headshot ding","replace_ids":[16537337310,16537449730],"with_id":70643163489676}]}

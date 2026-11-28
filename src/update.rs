@@ -4,7 +4,7 @@ use crate::changelog::{self, Version};
 use anyhow::{anyhow, Context, Result};
 use std::time::Duration;
 
-const LATEST: &str = "https://api.github.com/repos/PirxcyFinal/rbxcache/releases/latest";
+const LATEST: &str = "https://api.github.com/repos/trs00131/rbxcache/releases/latest";
 
 /// The version this binary was built as.
 pub const CURRENT: &str = env!("CARGO_PKG_VERSION");

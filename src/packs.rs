@@ -18,7 +18,7 @@ use std::time::Duration;
 
 const BUNDLED: &str = include_str!("../packs.json");
 /// Where the list lives; a pack's `config` is taken relative to this.
-const LATEST: &str = "https://raw.githubusercontent.com/PirxcyFinal/rbxcache/main/packs.json";
+const LATEST: &str = "https://raw.githubusercontent.com/trs00131/rbxcache/main/packs.json";
 /// Largest config that is downloaded.
 const LIMIT: u64 = 8 << 20;
 
@@ -134,7 +134,7 @@ mod tests {
             assert!(!pack.name.is_empty());
             let rules = config::load(&root.join(&pack.config)).unwrap_or_else(|e| panic!("{}: {e:#}", pack.name));
             assert!(!rules.is_empty(), "{} has no rules", pack.name);
-            assert!(pack.config_url().unwrap().starts_with("https://raw.githubusercontent.com/PirxcyFinal/rbxcache/main/packs/"));
+            assert!(pack.config_url().unwrap().starts_with("https://raw.githubusercontent.com/trs00131/rbxcache/main/packs/"));
         }
     }
 

@@ -1,6 +1,14 @@
 {
   "packs": [
     {
+      "id": "uchi-test",
+      "name": "Uchi Test Pack",
+      "author": "TRS",
+      "game": "RIVALS",
+      "description": "First test pack: removes textures and changes the headshot sound to a ding. Sky is changed from the Skies tab.",
+      "config": "packs/uchi-test.json"
+    },
+    {
       "id": "determination",
       "name": "DETERMINATION",
       "game": "RIVALS",
