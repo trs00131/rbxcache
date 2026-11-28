@@ -12,9 +12,9 @@ use std::path::{Path, PathBuf};
 
 #[derive(Parser)]
 #[command(
-    name = "rbxcache",
+    name = "trscache",
     version,
-    about = "Explore, export, replace and delete entries of the Roblox asset cache.\nRun without a command to open the window."
+    about = "Roblox asset cache viewer and editor by TRS.\nRun without a command to open the window."
 )]
 pub struct Args {
     /// Folder holding rbx-storage.db [default: the Roblox client's own folder]

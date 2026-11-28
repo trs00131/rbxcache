@@ -2,10 +2,10 @@
   "packs": [
     {
       "id": "uchi-test",
-      "name": "Uchi Test Pack",
+      "name": "Rivals 基本パック",
       "author": "TRS",
       "game": "RIVALS",
-      "description": "First test pack: removes textures and changes the headshot sound to a ding. Sky is changed from the Skies tab.",
+      "description": "テクスチャを消して軽量化し、ヘッドショット音をベルに変える基本パック。空は「空」タブから変えます。",
       "config": "packs/uchi-test.json"
     },
     {

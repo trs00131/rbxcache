@@ -53,14 +53,14 @@ const PAGE_WIDTH: f32 = 820.0;
 /// Content types that share a tab in the sidebar. A group is listed only
 /// while the cache holds some of it; anything in no group goes under Other.
 const GROUPS: [(&str, &[&str]); 8] = [
-    ("Images", &["png", "jpeg", "gif", "webp"]),
-    ("Textures", &["ktx2", "ktx"]),
-    ("Meshes", &["mesh"]),
-    ("Models", &["rbxm", "rbxmx"]),
-    ("Sounds", &["ogg", "mp3", "wav"]),
-    ("Fonts", &["ttf", "otf"]),
-    ("Video", &["webm", "mp4"]),
-    ("Text", &["json", "text", "asset-map"]),
+    ("画像", &["png", "jpeg", "gif", "webp"]),
+    ("テクスチャ", &["ktx2", "ktx"]),
+    ("メッシュ", &["mesh"]),
+    ("モデル", &["rbxm", "rbxmx"]),
+    ("サウンド", &["ogg", "mp3", "wav"]),
+    ("フォント", &["ttf", "otf"]),
+    ("動画", &["webm", "mp4"]),
+    ("テキスト", &["json", "text", "asset-map"]),
 ];
 
 /// Opens the window. `tab` names the tab to start on; see [`Tab::named`].
@@ -88,7 +88,7 @@ pub fn run(dir: PathBuf, idmap_path: PathBuf, tab: Option<&str>, fetch: String) 
         ..Default::default()
     };
     eframe::run_native(
-        "Roblox Cache Explorer",
+        "TRS Cache",
         options,
         Box::new(move |cc| {
             let mut app = App::new(cc, dir, idmap_path, icon, tab, listener);
@@ -771,6 +771,21 @@ struct App {
 impl App {
     fn new(cc: &eframe::CreationContext<'_>, dir: PathBuf, idmap_path: PathBuf, icon: Vec<u8>, tab: Tab, listener: Option<TcpListener>) -> Self {
         theme::apply(&cc.egui_ctx);
+        // Japanese UI font (M PLUS 1p, fetched at build time into assets/):
+        // egui's bundled fonts carry no Japanese glyphs, so without this
+        // every Japanese label would render as boxes.
+        let mut fonts = egui::FontDefinitions::default();
+        fonts.font_data.insert(
+            "jp".to_owned(),
+            egui::FontData::from_static(include_bytes!("../assets/jp-font.ttf")).into(),
+        );
+        if let Some(family) = fonts.families.get_mut(&egui::FontFamily::Proportional) {
+            family.insert(0, "jp".to_owned());
+        }
+        if let Some(family) = fonts.families.get_mut(&egui::FontFamily::Monospace) {
+            family.push("jp".to_owned());
+        }
+        cc.egui_ctx.set_fonts(fonts);
         let (idmap, idmap_error) = match IdMap::load(&idmap_path) {
             Ok(map) => (map, None),
             Err(e) => (IdMap::default(), Some(format!("{e:#}"))),
@@ -1182,10 +1197,10 @@ impl App {
             Ok(release) if release.is_newer() => {
                 let news: usize = release.news.iter().map(|v| v.changes.len()).sum();
                 let more = if news > 0 { format!(", with {}; see Info", format::count(news, "change", "changes")) } else { String::new() };
-                self.notify(ctx, format!("rbxcache {} is available{more}", release.version), false);
+                self.notify(ctx, format!("TRS Cache {} is available{more}", release.version), false);
                 self.update = Some(release);
             }
-            Ok(_) if asked => self.notify(ctx, format!("rbxcache {} is the latest release", update::CURRENT), false),
+            Ok(_) if asked => self.notify(ctx, format!("TRS Cache {} is the latest release", update::CURRENT), false),
             Err(e) if asked => self.notify(ctx, format!("Could not check for updates: {e}"), true),
             // A check made at startup stays quiet unless there is something to install.
             _ => {}
@@ -2589,7 +2604,7 @@ impl App {
                 ui.set_min_width(230.0);
                 entry_items(ui, actions, one, any, self.source.is_some(), swappable);
             });
-            ui.menu_button("Configs", |ui| {
+            ui.menu_button("設定", |ui| {
                 ui.set_min_width(280.0);
                 item(ui, actions, true, "Add configs...", "Ctrl+O", Action::AddConfigs);
                 item(ui, actions, true, "Manage configs", "", Action::ShowTab(Tab::Configs));
@@ -2616,7 +2631,7 @@ impl App {
                                 actions.push(Action::ToggleConfig(i));
                             }
                             ui.with_layout(egui::Layout::right_to_left(egui::Align::Center), |ui| {
-                                if ui.small_button("Remove").on_hover_text("Stop using this config and put back what it replaced").clicked() {
+                                if ui.small_button("外す").on_hover_text("この設定の使用をやめて、差し替えた物を元に戻す").clicked() {
                                     actions.push(Action::RemoveConfig(i));
                                     ui.close_menu();
                                 }
@@ -2629,7 +2644,7 @@ impl App {
                 item(ui, actions, enabled, "Reload configs from their files", "", Action::ReapplyConfigs);
                 item(ui, actions, !self.configs.is_empty(), "Remove all", "", Action::RemoveAllConfigs);
             });
-            ui.menu_button("Live", |ui| {
+            ui.menu_button("ライブ", |ui| {
                 ui.set_min_width(240.0);
                 if ui.checkbox(&mut self.settings.watch, "Watch cache live").changed() {
                     match self.settings.watch {
@@ -2658,7 +2673,7 @@ impl App {
                 }
                 let mut changed = ui.checkbox(&mut self.settings.animations, "Animations").changed();
                 if self.tray.is_some() {
-                    let hint = "Closing the window keeps rbxcache running in the notification area";
+                    let hint = "Closing the window keeps TRS Cache running in the notification area";
                     changed |= ui.checkbox(&mut self.settings.close_to_tray, "Close to tray").on_hover_text(hint).changed();
                 }
                 if changed {
@@ -2814,7 +2829,7 @@ impl App {
                 let replace = if swappable {
                     replace.on_hover_text("Swap the payload for a file of your choice")
                 } else {
-                    replace.on_disabled_hover_text("rbxcache does not swap 3D models or meshes")
+                    replace.on_disabled_hover_text("TRS Cache does not swap 3D models or meshes")
                 };
                 if replace.clicked() {
                     actions.push(Action::Replace);
@@ -3356,7 +3371,7 @@ impl App {
     }
 
     fn skies_page(&mut self, ui: &mut egui::Ui, actions: &mut Vec<Action>) {
-        self.page_header(ui, "Skies", "Animated weather, city, night, sunset, festival and moon skies, or a GIF, via Roblox's Direct3D shaders.");
+        self.page_header(ui, "空", "アニメーションする天気・街・夜・夕日・祭り・月の空、またはGIFを、RobloxのDirect3Dシェーダーで表示します。");
         card(ui, self.entrance(ui.ctx(), 1), |ui| {
             ui.colored_label(theme::WARN, "⚠ Experimental — works best on NVIDIA GPUs and can cause FPS drops.");
             ui.add_space(4.0);
@@ -3366,7 +3381,7 @@ impl App {
                         "These skies run extra shader work on every frame, so expect a lower frame rate, most on weaker or non-NVIDIA GPUs. \
                          Turn it off here if the game stutters. Applying rewrites the sky shaders in every Roblox client on this PC \
                          (stock Roblox, Voidstrap, Bloxstrap, Fishstrap) and closes Roblox if it is open; start it again and join a game \
-                         with a visible sky. Everything runs inside rbxcache.",
+                         with a visible sky. Everything runs inside TRS Cache.",
                     )
                     .color(theme::MUTED),
                 )
@@ -3386,7 +3401,7 @@ impl App {
                     // pirxcy's pick says so when the pointer rests on it, rather than with a
                     // label of its own like the headings.
                     if effect.recommended() {
-                        const PICK: &str = "\u{2605} pirxcy's recommended";
+                        const PICK: &str = "\u{2605} おすすめ";
                         button = button.on_hover_text(PICK).on_disabled_hover_text(PICK);
                     }
                     if button.clicked() {
@@ -3404,7 +3419,7 @@ impl App {
                 }
             });
             ui.add_space(6.0);
-            if ui.add_enabled(!busy, egui::Button::new("Turn off")).clicked() {
+            if ui.add_enabled(!busy, egui::Button::new("オフにする")).clicked() {
                 actions.push(Action::SkyApply(SkyEffect::Off));
             }
             ui.add_space(8.0);
@@ -3417,10 +3432,10 @@ impl App {
                     .map(|n| n.to_string_lossy().into_owned())
                     .unwrap_or_else(|| "No GIF chosen".into());
                 ui.label(egui::RichText::new(label).color(theme::MUTED));
-                if ui.add_enabled(!busy, egui::Button::new("Choose GIF…")).clicked() {
+                if ui.add_enabled(!busy, egui::Button::new("GIFを選ぶ…")).clicked() {
                     actions.push(Action::SkyPickGif);
                 }
-                if ui.add_enabled(!busy && self.sky_gif.is_some(), primary_button("Apply GIF")).clicked() {
+                if ui.add_enabled(!busy && self.sky_gif.is_some(), primary_button("GIFを適用")).clicked() {
                     actions.push(Action::SkyApply(SkyEffect::Gif));
                 }
             });
@@ -3429,7 +3444,7 @@ impl App {
             let removing = self.settings.remove_skyboxes;
             ui.horizontal_wrapped(|ui| {
                 if removing {
-                    if ui.add_enabled(!busy, primary_button("Revert")).clicked() {
+                    if ui.add_enabled(!busy, primary_button("元に戻す")).clicked() {
                         actions.push(Action::RevertSkyboxes);
                     }
                     let kept = match self.skybox_kept {
@@ -3438,11 +3453,11 @@ impl App {
                     };
                     ui.label(egui::RichText::new(format!("Removing Rivals skyboxes: {kept}.")).color(theme::WARN));
                 } else {
-                    if ui.add_enabled(!busy, egui::Button::new("Remove Rivals skyboxes")).clicked() {
+                    if ui.add_enabled(!busy, egui::Button::new("Rivalsの空を削除")).clicked() {
                         actions.push(Action::AskRemoveRivalsSkyboxes);
                     }
                     // Copies left over from before, when a revert could not put everything back.
-                    if self.skybox_kept > 0 && ui.add_enabled(!busy, egui::Button::new("Put the deleted ones back")).clicked() {
+                    if self.skybox_kept > 0 && ui.add_enabled(!busy, egui::Button::new("削除した物を戻す")).clicked() {
                         actions.push(Action::RevertSkyboxes);
                     }
                 }
@@ -3456,7 +3471,7 @@ impl App {
             };
             ui.add(egui::Label::new(egui::RichText::new(note).color(theme::MUTED).small()).wrap());
             if removing && !self.settings.watch {
-                ui.colored_label(theme::WARN, "Live is off, so the cache is not being followed: skyboxes are only deleted when rbxcache starts.");
+                ui.colored_label(theme::WARN, "Live is off, so the cache is not being followed: skyboxes are only deleted when TRS Cache starts.");
             }
             if self.sky_job.is_some() || self.skybox_job.is_some() {
                 ui.add_space(6.0);
@@ -3508,7 +3523,7 @@ impl App {
         card(ui, self.entrance(ui.ctx(), 4), |ui| {
             ui.horizontal(|ui| {
                 ui.label(egui::RichText::new("Roblox clients").size(16.0).strong());
-                if ui.add_enabled(self.sky_job.is_none(), egui::Button::new("Refresh")).clicked() {
+                if ui.add_enabled(self.sky_job.is_none(), egui::Button::new("更新")).clicked() {
                     actions.push(Action::SkyRefreshClients);
                 }
             });
@@ -3525,7 +3540,7 @@ impl App {
     }
 
     fn lab_page(&mut self, ui: &mut egui::Ui, actions: &mut Vec<Action>) {
-        self.page_header(ui, "Lab", "A test: does Roblox look at a cached file again while you are in a game?");
+        self.page_header(ui, "ラボ", "実験：ゲーム中にRobloxがキャッシュファイルをもう一度見るかどうかを試します。");
         card(ui, self.entrance(ui.ctx(), 1), |ui| {
             let about = "Pick an entry, a sky texture for instance, and this swaps it for a new picture over and over while counting how often \
                          Roblox reads it. If Roblox only reads an asset when it first loads it, the count stays at zero and nothing changes on \
@@ -3668,11 +3683,11 @@ impl App {
         ui.add_space(4.0);
         ui.horizontal(|ui| {
             ui.add_space(10.0);
-            ui.label(egui::RichText::new("pirxcy").font(egui::FontId::new(27.0, theme::wordmark_font())).color(theme::SPLASH_INK));
+            ui.label(egui::RichText::new("TRS").font(egui::FontId::new(27.0, theme::wordmark_font())).color(theme::SPLASH_INK));
         });
         ui.horizontal(|ui| {
             ui.add_space(11.0);
-            ui.label(egui::RichText::new(format!("rbxcache {}", update::CURRENT)).color(theme::MUTED).small());
+            ui.label(egui::RichText::new(format!("TRS Cache {}", update::CURRENT)).color(theme::MUTED).small());
         });
         ui.add_space(16.0);
 
@@ -3767,7 +3782,7 @@ impl App {
     /// The lists Browse offers, as a row of chips: everything, what is new,
     /// and one for each kind of asset the cache holds.
     fn browse_chips(&mut self, ui: &mut egui::Ui, actions: &mut Vec<Action>) {
-        let mut chips = vec![(Tab::All, "All", Some(self.listed()), theme::MUTED), (Tab::Live, "Live", Some(self.arrivals.len()), theme::OK)];
+        let mut chips = vec![(Tab::All, "すべて", Some(self.listed()), theme::MUTED), (Tab::Live, "ライブ", Some(self.arrivals.len()), theme::OK)];
         for (i, (name, kinds)) in GROUPS.iter().enumerate() {
             if self.group_counts[i] > 0 {
                 chips.push((Tab::Group(i), name, Some(self.group_counts[i]), theme::kind_color(kinds[0])));
@@ -3783,14 +3798,14 @@ impl App {
     fn manage_chips(&mut self, ui: &mut egui::Ui, actions: &mut Vec<Action>) {
         let enabled = self.configs.iter().filter(|c| c.enabled).count();
         let chips = [
-            (Tab::Configs, "Configs", (enabled > 0).then_some(enabled), theme::ACCENT),
-            (Tab::Packs, "Packs", Some(self.catalog.packs.len()), theme::HIGHLIGHT),
-            (Tab::Lookup, "IDs", None, if self.accounts.is_empty() { theme::MUTED } else { theme::WARN }),
-            (Tab::Account, "Account", None, if self.accounts.is_empty() { theme::MUTED } else { theme::OK }),
-            (Tab::Lab, "Lab", None, if self.lab_job.is_some() { theme::DANGER } else { theme::MUTED }),
-            (Tab::Skies, "Skies", None, if self.sky_job.is_some() { theme::WARN } else { theme::HIGHLIGHT }),
-            (Tab::Guide, "Guide", None, theme::OK),
-            (Tab::Info, "Info", None, if self.update.is_some() { theme::HIGHLIGHT } else { theme::MUTED }),
+            (Tab::Configs, "設定", (enabled > 0).then_some(enabled), theme::ACCENT),
+            (Tab::Packs, "パック", Some(self.catalog.packs.len()), theme::HIGHLIGHT),
+            (Tab::Lookup, "ID検索", None, if self.accounts.is_empty() { theme::MUTED } else { theme::WARN }),
+            (Tab::Account, "アカウント", None, if self.accounts.is_empty() { theme::MUTED } else { theme::OK }),
+            (Tab::Lab, "ラボ", None, if self.lab_job.is_some() { theme::DANGER } else { theme::MUTED }),
+            (Tab::Skies, "空", None, if self.sky_job.is_some() { theme::WARN } else { theme::HIGHLIGHT }),
+            (Tab::Guide, "ガイド", None, theme::OK),
+            (Tab::Info, "情報", None, if self.update.is_some() { theme::HIGHLIGHT } else { theme::MUTED }),
         ];
         self.chips(ui, &chips, actions);
     }
@@ -3898,15 +3913,15 @@ impl App {
         let signed_in = !self.accounts.is_empty();
         self.page_header(
             ui,
-            "Configs",
-            "Replacement rules that stay applied. What is switched on is put on whatever Roblox downloads; what is switched off is put back.",
+            "設定",
+            "適用したままになる差し替えルール。オンにした物はRobloxがダウンロードする物に被せ、オフにすると元に戻ります。",
         );
         let idle = self.busy().is_none();
         let t = self.entrance(ui.ctx(), 1);
         ui.scope(|ui| {
             ui.set_opacity(t);
             ui.horizontal(|ui| {
-                if ui.add_enabled(idle, primary_button("Add configs...")).clicked() {
+                if ui.add_enabled(idle, primary_button("設定を追加...")).clicked() {
                     actions.push(Action::AddConfigs);
                 }
                 let any = self.configs.iter().any(|c| c.enabled);
@@ -3979,7 +3994,7 @@ impl App {
                         }
                     }
                     ui.with_layout(egui::Layout::right_to_left(egui::Align::Center), |ui| {
-                        if ui.button("Remove").on_hover_text("Stop using this config and put back what it replaced").clicked() {
+                        if ui.button("外す").on_hover_text("この設定の使用をやめて、差し替えた物を元に戻す").clicked() {
                             actions.push(Action::RemoveConfig(i));
                         }
                     });
@@ -4082,15 +4097,15 @@ impl App {
     fn account_page(&mut self, ui: &mut egui::Ui, actions: &mut Vec<Action>) {
         self.page_header(
             ui,
-            "Account",
-            "Add a Roblox account by its cookie to unlock fetching IDs and replacing sounds, which Roblox only allows for signed-in players.",
+            "アカウント",
+            "Robloxアカウントをクッキーで追加すると、ID取得とサウンドの差し替えが使えるようになります。Robloxがログイン中のプレイヤーにだけ許可している機能です。",
         );
         let bold_red = |ui: &mut egui::Ui, text: &str| {
             ui.add(egui::Label::new(egui::RichText::new(text).strong().size(15.0).color(theme::DANGER)).wrap());
         };
         card(ui, self.entrance(ui.ctx(), 1), |ui| {
-            bold_red(ui, "This can be a main account. An alternate account is recommended.");
-            bold_red(ui, "NEVER paste anyone else's cookie, and never paste this value anywhere other than rbxcache.");
+            bold_red(ui, "メインアカウントでも使えますが、サブアカウント推奨です。");
+            bold_red(ui, "他人のクッキーは絶対に貼らないでください。この値を TRS Cache 以外の場所に貼るのも厳禁です。");
             ui.add_space(4.0);
             let text = "A throwaway account works exactly as well as your main one: it only has to exist and be able to sign in. \
                         Whoever holds this cookie can act as that account, including spending its Robux, so an alt with nothing of \
@@ -4102,13 +4117,13 @@ impl App {
             for (title, text) in [
                 (
                     "Why it is needed",
-                    "Roblox only hands most sounds to signed-in players. Without an account rbxcache cannot download a sound to compare it \
+                    "Roblox only hands most sounds to signed-in players. Without an account TRS Cache cannot download a sound to compare it \
                      with your cache, so it cannot tell which cached sound belongs to which ID, and the sound rules in a config do nothing.",
                 ),
                 (
                     "What is pasted",
-                    "rbxcache has no Roblox login page of its own. You copy your account's .ROBLOSECURITY cookie out of your own, already \
-                     signed-in browser and paste it here; rbxcache never reads it from your browser or from Roblox's own files by itself.",
+                    "TRS Cache has no Roblox login page of its own. You copy your account's .ROBLOSECURITY cookie out of your own, already \
+                     signed-in browser and paste it here; TRS Cache never reads it from your browser or from Roblox's own files by itself.",
                 ),
                 (
                     "Where it is kept",
@@ -4167,7 +4182,7 @@ impl App {
         card(ui, self.entrance(ui.ctx(), self.accounts.accounts.len() + 3), |ui| {
             let label = if self.accounts.is_empty() { "Add an account" } else { "Add another account" };
             ui.label(egui::RichText::new(label).size(16.0).strong());
-            bold_red(ui, "This can be a main account. An alternate account is recommended.");
+            bold_red(ui, "メインアカウントでも使えますが、サブアカウント推奨です。");
             let hint = "How to copy it: in your browser, with that account signed in, open developer tools (F12), go to \
                         Application (or Storage) > Cookies > https://www.roblox.com, find .ROBLOSECURITY, and copy its value.";
             ui.add(egui::Label::new(egui::RichText::new(hint).color(theme::MUTED).small()).wrap());
@@ -4195,18 +4210,18 @@ impl App {
     fn lookup_page(&mut self, ui: &mut egui::Ui, actions: &mut Vec<Action>) {
         self.page_header(
             ui,
-            "IDs",
-            "Type a Roblox asset ID to see what it is, get the file when Roblox hands it out, and tie it to the entry in your cache.",
+            "ID検索",
+            "RobloxのアセットIDを入力すると、それが何かを表示します。Robloxから受け取れる場合はファイルを取得し、あなたのキャッシュ内の記録と結び付けます。",
         );
         if self.accounts.is_empty() {
             card(ui, self.entrance(ui.ctx(), 1), |ui| {
-                ui.label(egui::RichText::new("Locked until an account is added").size(17.0).strong().color(theme::WARN));
+                ui.label(egui::RichText::new("アカウントを追加するまでロック中").size(17.0).strong().color(theme::WARN));
                 let why = "Fetching an ID asks Roblox for the asset as a signed-in player. Sounds and many other assets are only given to them, so \
-                           without an account there is nothing to fetch. Browsing, previews and the rest of rbxcache work as before.";
+                           without an account there is nothing to fetch. Browsing, previews and the rest of TRS Cache work as before.";
                 ui.add(egui::Label::new(egui::RichText::new(why).color(theme::TEXT)).wrap());
                 ui.add(
                     egui::Label::new(
-                        egui::RichText::new("This can be a main account. An alternate account is recommended.").strong().color(theme::DANGER),
+                        egui::RichText::new("メインアカウントでも使えますが、サブアカウント推奨です。").strong().color(theme::DANGER),
                     )
                     .wrap(),
                 );
@@ -4305,7 +4320,7 @@ impl App {
                         );
                     }
                     Outcome::Gone => drop(ui.colored_label(theme::WARN, "Roblox has no asset with this ID.")),
-                    Outcome::Withheld => drop(ui.colored_label(theme::WARN, "This is a 3D model or mesh. rbxcache does not download or swap those.")),
+                    Outcome::Withheld => drop(ui.colored_label(theme::WARN, "This is a 3D model or mesh. TRS Cache does not download or swap those.")),
                     Outcome::Failed(why) => drop(ui.colored_label(theme::DANGER, format!("The lookup failed: {why}"))),
                     Outcome::Denied(_) => self.pick_by_ear(ui, found, playing, actions),
                 }
@@ -4336,7 +4351,7 @@ impl App {
         let candidates: Vec<&Sound> = lookup::candidates(&self.lookup_sounds, about).into_iter().filter(|s| self.index.contains_key(&s.id)).collect();
         let length = about.map_or(String::new(), |seconds| format!(" about {seconds} s long"));
         if candidates.is_empty() {
-            let none = format!("No cached sound{length} is free to be it. Play the game with rbxcache running so Roblox downloads the sound, then fetch this ID again.");
+            let none = format!("No cached sound{length} is free to be it. Play the game with TRS Cache running so Roblox downloads the sound, then fetch this ID again.");
             ui.add(egui::Label::new(egui::RichText::new(none).color(theme::MUTED)).wrap());
             return;
         }
@@ -4368,14 +4383,14 @@ impl App {
     }
 
     fn guide_page(&mut self, ui: &mut egui::Ui, actions: &mut Vec<Action>) {
-        self.page_header(ui, "Guide", "Using a config, from getting one to seeing it in game.");
+        self.page_header(ui, "ガイド", "設定の入手から、ゲーム内で見るまでの使い方。");
         let steps = [
             ("Get a config", "A config is a file of replacement rules: swap this asset for that file, remove that one. Packs lists ready-made ones. Any config made for Fleasion works too; it is the same format."),
-            ("Add it", "Press Apply on a pack, or Add configs on the Configs tab for a file of your own. rbxcache looks up the asset IDs the config names and shows what it would change. Nothing is written until you press Apply in that window."),
-            ("Play", "Leave rbxcache open, or close it and let it sit in the tray. Roblox only saves an asset when a game first needs it, so most of a pack has nothing to replace until you have joined the game. Each asset is replaced as it arrives."),
+            ("Add it", "Press Apply on a pack, or Add configs on the Configs tab for a file of your own. TRS Cache looks up the asset IDs the config names and shows what it would change. Nothing is written until you press Apply in that window."),
+            ("Play", "Leave TRS Cache open, or close it and let it sit in the tray. Roblox only saves an asset when a game first needs it, so most of a pack has nothing to replace until you have joined the game. Each asset is replaced as it arrives."),
             ("Rejoin", "Roblox keeps what it has already loaded in memory, so a replacement shows the next time the asset is loaded. The first time with a pack: join the game, leave, and join again. After that the replacements are already in place when you start."),
             ("Tune it", "Every config has a switch, and under Rules so does each thing it changes. When two configs change the same thing, a Conflicts box appears at the top of Configs and you choose which one has it."),
-            ("Undo it", "Switch a config or a rule off and what it replaced is put back from the copy rbxcache kept. Remove does that for the whole config. File > Clear skyboxes deletes only the Rivals map skies so Roblox fetches them again, and Skies > Remove Rivals skyboxes keeps deleting them until you press Revert; File > Clear cache empties everything."),
+            ("Undo it", "Switch a config or a rule off and what it replaced is put back from the copy TRS Cache kept. Remove does that for the whole config. File > Clear skyboxes deletes only the Rivals map skies so Roblox fetches them again, and Skies > Remove Rivals skyboxes keeps deleting them until you press Revert; File > Clear cache empties everything."),
         ];
         for (n, (title, text)) in steps.iter().enumerate() {
             card(ui, self.entrance(ui.ctx(), n + 1), |ui| {
@@ -4395,10 +4410,10 @@ impl App {
         card(ui, self.entrance(ui.ctx(), steps.len() + 1), |ui| {
             ui.label(egui::RichText::new("When something does not change").size(16.0).strong());
             for (what, why) in [
-                ("Sounds", "Roblox only gives most sounds to signed-in players, so the rules that name them are locked until you sign in on the Account tab (an alternate account is fine). Once signed in, rbxcache asks again as that account, and then as each of the sound's creator's games, so the game does not have to have been joined first. What is still refused is listed on the IDs tab as the cached sounds of the right length, to play and pick from."),
+                ("Sounds", "Roblox only gives most sounds to signed-in players, so the rules that name them are locked until you sign in on the Account tab (an alternate account is fine). Once signed in, TRS Cache asks again as that account, and then as each of the sound's creator's games, so the game does not have to have been joined first. What is still refused is listed on the IDs tab as the cached sounds of the right length, to play and pick from."),
                 ("It still looks the same", "The asset was loaded before it was replaced. Rejoin or restart Roblox."),
-                ("It changed, then changed back", "Roblox downloaded the asset again. With rbxcache open and Live > Watch cache live on, it is replaced again as it arrives."),
-                ("Nothing matched", "Roblox has not downloaded those assets on this computer yet. Play the game once with rbxcache running."),
+                ("It changed, then changed back", "Roblox downloaded the asset again. With TRS Cache open and Live > Watch cache live on, it is replaced again as it arrives."),
+                ("Nothing matched", "Roblox has not downloaded those assets on this computer yet. Play the game once with TRS Cache running."),
             ] {
                 ui.add_space(4.0);
                 ui.label(egui::RichText::new(what).color(theme::HIGHLIGHT));
@@ -4410,17 +4425,17 @@ impl App {
     fn packs_page(&mut self, ui: &mut egui::Ui, actions: &mut Vec<Action>) {
         self.page_header(
             ui,
-            "Packs",
-            "Known packs. Applying one downloads its config and loads it like any other, after showing what it would change.",
+            "パック",
+            "公開されているパックの一覧です。適用すると設定をダウンロードし、変更内容を表示してから読み込みます。",
         );
         let fetching = self.catalog_job.is_some();
         ui.horizontal(|ui| {
-            if ui.add_enabled(!fetching, egui::Button::new("Refresh")).on_hover_text("Fetch the list again").clicked() {
+            if ui.add_enabled(!fetching, egui::Button::new("更新")).on_hover_text("一覧を取り直す").clicked() {
                 actions.push(Action::RefreshPacks);
             }
             if fetching {
                 ui.spinner();
-                ui.label(egui::RichText::new("Fetching the pack list").color(theme::MUTED));
+                ui.label(egui::RichText::new("パック一覧を取得中").color(theme::MUTED));
             }
         });
         ui.add_space(8.0);
@@ -4447,10 +4462,10 @@ impl App {
                         theme::pill(ui, &pack.game, theme::HIGHLIGHT);
                     }
                     if !pack.author.is_empty() {
-                        ui.label(egui::RichText::new(format!("by {}", pack.author)).color(theme::MUTED));
+                        ui.label(egui::RichText::new(format!("作者: {}", pack.author)).color(theme::MUTED));
                     }
                     ui.with_layout(egui::Layout::right_to_left(egui::Align::Center), |ui| {
-                        let button = if loaded { egui::Button::new("Update and re-apply") } else { primary_button("Apply") };
+                        let button = if loaded { egui::Button::new("更新して再適用") } else { primary_button("適用") };
                         if ui.add_enabled(idle, button).on_hover_text("Download the pack's config and check it against the cache").clicked() {
                             actions.push(Action::ApplyPack(i));
                         }
@@ -4466,11 +4481,11 @@ impl App {
         }
         if self.catalog.packs.is_empty() {
             card(ui, self.entrance(ui.ctx(), 1), |ui| {
-                ui.label(egui::RichText::new("The list has no packs right now.").color(theme::MUTED));
+                ui.label(egui::RichText::new("今は一覧にパックがありません。").color(theme::MUTED));
             });
         }
         let note = "Images and fonts are matched by looking each asset ID up with Roblox, as a guest. Roblox refuses that for most sounds and \
-                    for some images. Signed in on the Account tab, rbxcache asks again as that account; for what is still refused, pick the sound \
+                    for some images. Signed in on the Account tab, TRS Cache asks again as that account; for what is still refused, pick the sound \
                     by ear on the IDs tab or tag the entries yourself. The Guide tab has more.";
         ui.add_space(4.0);
         ui.add(egui::Label::new(egui::RichText::new(note).color(theme::MUTED).small()).wrap());
@@ -4481,9 +4496,9 @@ impl App {
         ui.scope(|ui| {
             ui.set_opacity(t);
             ui.add_space((1.0 - t) * 12.0);
-            ui.label(egui::RichText::new("pirxcy").font(egui::FontId::new(46.0, theme::wordmark_font())).color(theme::SPLASH_INK));
+            ui.label(egui::RichText::new("TRS").font(egui::FontId::new(46.0, theme::wordmark_font())).color(theme::SPLASH_INK));
             ui.label(
-                egui::RichText::new(format!("rbxcache {}  -  the Roblox asset cache, edited where it sits", update::CURRENT)).color(theme::MUTED),
+                egui::RichText::new(format!("TRS Cache {}  -  Robloxのアセットキャッシュを、その場所で編集する", update::CURRENT)).color(theme::MUTED),
             );
         });
         ui.add_space(12.0);
@@ -4491,17 +4506,17 @@ impl App {
         if let Some(release) = &self.update {
             card(ui, self.entrance(ui.ctx(), 1), |ui| {
                 ui.horizontal(|ui| {
-                    ui.label(egui::RichText::new(format!("Version {} is out", release.version)).size(17.0).strong().color(theme::HIGHLIGHT));
+                    ui.label(egui::RichText::new(format!("バージョン {} が出ています", release.version)).size(17.0).strong().color(theme::HIGHLIGHT));
                     ui.with_layout(egui::Layout::right_to_left(egui::Align::Center), |ui| {
-                        if ui.add(primary_button("Open the release page")).clicked() {
+                        if ui.add(primary_button("リリースページを開く")).clicked() {
                             actions.push(Action::OpenUpdate);
                         }
                     });
                 });
                 if release.news.is_empty() {
-                    ui.label(egui::RichText::new("The list of changes could not be fetched; the release page has it.").color(theme::MUTED));
+                    ui.label(egui::RichText::new("変更一覧を取得できませんでした。リリースページにあります。").color(theme::MUTED));
                 } else {
-                    ui.label(egui::RichText::new(format!("Everything new since {}:", update::CURRENT)).color(theme::MUTED));
+                    ui.label(egui::RichText::new(format!("{} からの変更点:", update::CURRENT)).color(theme::MUTED));
                     versions_list(ui, &release.news);
                 }
             });
@@ -4537,16 +4552,16 @@ impl App {
         ui.add_space(4.0);
 
         card(ui, self.entrance(ui.ctx(), 3), |ui| {
-            ui.label(egui::RichText::new("Lightweight by design").size(17.0).strong());
-            let text = "rbxcache changes what Roblox has already saved to disk, and nothing else. It is not a proxy and it installs no \
-                        certificate. Adding an account is optional, and it is a cookie you paste yourself; rbxcache never reads it from your \
+            ui.label(egui::RichText::new("軽さが設計思想").size(17.0).strong());
+            let text = "TRS Cache changes what Roblox has already saved to disk, and nothing else. It is not a proxy and it installs no \
+                        certificate. Adding an account is optional, and it is a cookie you paste yourself; TRS Cache never reads it from your \
                         browser or Roblox's own files on its own, and never asks for a password. While it sits in the tray it looks at the \
                         cache index once a second and puts your configs on what is new. A texture is written at the size of the one it replaces.";
             ui.add(egui::Label::new(egui::RichText::new(text).color(theme::TEXT)).wrap());
             ui.add_space(4.0);
             for (n, step) in [
                 "Roblox downloads an asset and saves it in its cache.",
-                "rbxcache recognises the entry and swaps its content for yours.",
+                "TRS Cache recognises the entry and swaps its content for yours.",
                 "The next time Roblox loads that asset, it reads the replacement.",
             ]
             .iter()
@@ -4684,7 +4699,7 @@ impl App {
         } else if self.apply_job.is_some() {
             Some((
                 "Applying configs".into(),
-                "Rewriting the cached entries your enabled configs name, and putting back anything no longer wanted from the copies rbxcache kept."
+                "Rewriting the cached entries your enabled configs name, and putting back anything no longer wanted from the copies TRS Cache kept."
                     .into(),
                 None,
             ))
@@ -4693,7 +4708,7 @@ impl App {
             let caption = if total > 0 { format!("Checking configs  {done} / {total}") } else { "Checking configs".into() };
             Some((
                 caption,
-                "Looking up every asset ID the configs name so rbxcache knows which cached entries they hit, before anything is written.".into(),
+                "Looking up every asset ID the configs name so TRS Cache knows which cached entries they hit, before anything is written.".into(),
                 fraction(self.config_progress),
             ))
         } else if self.account_job.is_some() {
@@ -4800,7 +4815,7 @@ impl App {
         let size = (width * 0.12).clamp(52.0, 120.0);
         let mut job = egui::text::LayoutJob::default();
         job.append(
-            "pirxcy",
+            "TRS",
             0.0,
             egui::TextFormat {
                 font_id: egui::FontId::new(size, theme::wordmark_font()),
@@ -5191,7 +5206,7 @@ impl App {
             ui.add(
                 egui::Label::new(
                     egui::RichText::new(
-                        "This stays on, also after rbxcache is restarted, until you press Revert on the Skies page. \
+                        "This stays on, also after TRS Cache is restarted, until you press Revert on the Skies page. \
                          Revert stops the deleting and puts the deleted skyboxes back.",
                     )
                     .color(theme::MUTED),
@@ -5215,7 +5230,7 @@ impl App {
             }
             if !self.settings.watch {
                 ui.add_space(4.0);
-                ui.colored_label(theme::WARN, "Live is off, so skyboxes will only be deleted when rbxcache starts.");
+                ui.colored_label(theme::WARN, "Live is off, so skyboxes will only be deleted when TRS Cache starts.");
             }
             if self.roblox_running {
                 ui.add_space(4.0);
@@ -5333,7 +5348,7 @@ impl App {
         let open = !news.is_empty() && self.busy().is_none() && self.splash.is_none();
         let dismissed = self.modal(ctx, "news", open, |ui| {
             ui.label(egui::RichText::new("What is new").font(egui::FontId::new(24.0, theme::wordmark_font())).color(theme::SPLASH_INK));
-            ui.label(egui::RichText::new(format!("rbxcache {}", update::CURRENT)).color(theme::MUTED));
+            ui.label(egui::RichText::new(format!("TRS Cache {}", update::CURRENT)).color(theme::MUTED));
             egui::ScrollArea::vertical().id_salt("news").max_height(380.0).show(ui, |ui| versions_list(ui, &news));
             ui.add_space(12.0);
             ui.with_layout(egui::Layout::right_to_left(egui::Align::Center), |ui| {
@@ -5827,7 +5842,7 @@ fn finished<T>(rx: &Receiver<Result<T, String>>) -> Option<Result<T, String>> {
 
 /// Where "Open" puts the copies it hands to other programs.
 fn open_dir() -> PathBuf {
-    std::env::temp_dir().join("rbxcache-preview")
+    std::env::temp_dir().join("TRS Cache-preview")
 }
 
 /// Starts a thread that checks every few seconds whether Roblox is running.
@@ -6274,7 +6289,7 @@ mod tests {
     fn rules_that_share_a_name_are_told_apart() {
         let config = config("a", &[("font", &[1]), ("icon", &[2]), ("font", &[3]), ("font", &[4])]);
         assert_eq!(rule_keys(&config.rules), ["font", "icon", "font #2", "font #3"]);
-        assert_eq!(Tab::named("Textures"), Some(Tab::Group(1)));
+        assert_eq!(Tab::named("テクスチャ"), Some(Tab::Group(1)));
         assert_eq!((Tab::named("guide"), Tab::named("nope")), (Some(Tab::Guide), None));
         assert!(Tab::Other.holds("binary") && !Tab::Other.holds("redirect") && !Tab::Other.holds("png"));
     }

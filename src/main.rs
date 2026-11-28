@@ -65,7 +65,7 @@ fn main() -> Result<()> {
             log::write(&format!("rbxcache {} started", env!("CARGO_PKG_VERSION")));
             let result = gui::run(dir, idmap, tab.as_deref(), fetch);
             if let (true, Err(error)) = (detached, &result) {
-                rfd::MessageDialog::new().set_level(rfd::MessageLevel::Error).set_title("rbxcache").set_description(format!("{error:#}")).show();
+                rfd::MessageDialog::new().set_level(rfd::MessageLevel::Error).set_title("TRS Cache").set_description(format!("{error:#}")).show();
             }
             result
         }

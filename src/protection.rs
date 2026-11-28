@@ -91,7 +91,7 @@ pub fn data_dir() -> Result<PathBuf> {
     #[cfg(all(unix, not(target_os = "macos")))]
     let base =
         std::env::var_os("XDG_DATA_HOME").map(PathBuf::from).or_else(|| std::env::var_os("HOME").map(|h| PathBuf::from(h).join(".local/share")));
-    base.map(|p| p.join("rbxcache")).context("no application data directory is available")
+    base.map(|p| p.join("trscache")).context("no application data directory is available")
 }
 
 fn atomic_write(path: &Path, bytes: &[u8]) -> Result<()> {
@@ -117,7 +117,7 @@ mod tests {
 
     #[test]
     fn platform_path_ends_in_app_name() {
-        assert!(data_dir().unwrap().ends_with("rbxcache"));
+        assert!(data_dir().unwrap().ends_with("trscache"));
     }
 
     #[test]

@@ -373,7 +373,7 @@ impl IdMap {
     /// `%APPDATA%\rbxcache\idmap.json` on Windows; elsewhere `idmap.json` in the app's data folder.
     pub fn default_path() -> PathBuf {
         #[cfg(windows)]
-        let folder = std::env::var_os("APPDATA").map(|p| PathBuf::from(p).join("rbxcache"));
+        let folder = std::env::var_os("APPDATA").map(|p| PathBuf::from(p).join("trscache"));
         #[cfg(not(windows))]
         let folder = crate::protection::data_dir().ok();
         folder.unwrap_or_else(|| PathBuf::from(".")).join("idmap.json")
@@ -612,7 +612,7 @@ pub struct RuleReport {
 fn fetch(url: &str) -> Result<Vec<u8>> {
     use std::io::Read;
     let response =
-        ureq::get(url).set("User-Agent", "rbxcache").timeout(Duration::from_secs(60)).call().with_context(|| format!("downloading {url}"))?;
+        ureq::get(url).set("User-Agent", "trscache").timeout(Duration::from_secs(60)).call().with_context(|| format!("downloading {url}"))?;
     const LIMIT: u64 = 256 << 20;
     let mut body = Vec::new();
     response.into_reader().take(LIMIT + 1).read_to_end(&mut body)?;

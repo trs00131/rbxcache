@@ -61,7 +61,7 @@ pub fn bundled() -> Catalog {
 fn get(url: &str) -> Result<String> {
     use std::io::Read;
     let response =
-        ureq::get(url).set("User-Agent", "rbxcache").timeout(Duration::from_secs(12)).call().with_context(|| format!("downloading {url}"))?;
+        ureq::get(url).set("User-Agent", "trscache").timeout(Duration::from_secs(12)).call().with_context(|| format!("downloading {url}"))?;
     let mut text = String::new();
     response.into_reader().take(LIMIT + 1).read_to_string(&mut text).with_context(|| format!("reading {url}"))?;
     ensure!(text.len() as u64 <= LIMIT, "{url} is larger than {} MB", LIMIT >> 20);

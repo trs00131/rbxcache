@@ -29,7 +29,7 @@ impl Release {
 /// Asks GitHub for the latest published release.
 pub fn latest() -> Result<Release> {
     let response =
-        ureq::get(LATEST).set("User-Agent", "rbxcache").set("Accept", "application/vnd.github+json").timeout(Duration::from_secs(10)).call();
+        ureq::get(LATEST).set("User-Agent", "trscache").set("Accept", "application/vnd.github+json").timeout(Duration::from_secs(10)).call();
     let response = match response {
         Ok(response) => response,
         // GitHub answers 404 for a repository that is private or has no releases.

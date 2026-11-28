@@ -46,7 +46,7 @@ pub fn bundled() -> Vec<Version> {
 /// The changelog as it is on GitHub now.
 pub fn fetch() -> Result<Vec<Version>> {
     let response =
-        ureq::get(LATEST).set("User-Agent", "rbxcache").timeout(Duration::from_secs(10)).call().context("could not fetch the changelog")?;
+        ureq::get(LATEST).set("User-Agent", "trscache").timeout(Duration::from_secs(10)).call().context("could not fetch the changelog")?;
     parse(&response.into_string().context("could not read the changelog")?)
 }
 

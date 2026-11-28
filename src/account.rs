@@ -180,7 +180,7 @@ pub fn extract(pasted: &str) -> Option<String> {
 pub fn whoami(cookie: &str) -> Result<Identity> {
     let response = ureq::get("https://users.roblox.com/v1/users/authenticated")
         .set("Cookie", &format!(".ROBLOSECURITY={cookie}"))
-        .set("User-Agent", "rbxcache")
+        .set("User-Agent", "trscache")
         .timeout(Duration::from_secs(15))
         .call();
     let body: serde_json::Value = match response {
@@ -218,7 +218,7 @@ pub fn avatar(user_id: u64) -> Option<Vec<u8>> {
     use std::io::Read;
     let listing = format!("https://thumbnails.roblox.com/v1/users/avatar-headshot?userIds={user_id}&size=150x150&format=Png&isCircular=false");
     let found: serde_json::Value =
-        serde_json::from_reader(ureq::get(&listing).set("User-Agent", "rbxcache").timeout(Duration::from_secs(10)).call().ok()?.into_reader())
+        serde_json::from_reader(ureq::get(&listing).set("User-Agent", "trscache").timeout(Duration::from_secs(10)).call().ok()?.into_reader())
             .ok()?;
     let url = found["data"][0]["imageUrl"].as_str()?;
     let mut bytes = Vec::new();
