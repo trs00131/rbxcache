@@ -70,7 +70,7 @@ pub fn run(dir: PathBuf, idmap_path: PathBuf, tab: Option<&str>, fetch: String) 
         Some(name) => Tab::named(name).with_context(|| {
             format!("there is no tab '{name}'; try all, live, configs, packs, ids, account, lab, guide, info or a kind such as textures")
         })?,
-        None => Tab::All,
+        None => Tab::Packs,
     };
     // A second copy would fight the first over the cache; it asks the first to come forward and leaves.
     let listener = match instance::claim() {
@@ -819,7 +819,7 @@ impl App {
             ascending: false,
             tab: Tab::All,
             last_browse: Tab::All,
-            last_manage: Tab::Configs,
+            last_manage: Tab::Packs,
             tab_time: 0.0,
             nav_seen: HashMap::new(),
             nav_y: None,
@@ -3690,16 +3690,13 @@ impl App {
 
         let enabled = self.configs.iter().filter(|c| c.enabled).count();
         let browsing = self.tab.lists();
-        let rows = [
-            NavRow { label: "Browse", hint: "What is in the cache", count: Some(self.listed()), selected: browsing, opens: self.last_browse },
-            NavRow {
-                label: "Manage",
-                hint: "Configs, packs and help",
-                count: (enabled > 0).then_some(enabled),
-                selected: !browsing,
-                opens: self.last_manage,
-            },
-        ];
+        let rows = [NavRow {
+            label: "サウンド",
+            hint: "ヒット音とキル音だけ変える",
+            count: (enabled > 0).then_some(enabled),
+            selected: !browsing,
+            opens: self.last_manage,
+        }];
         ui.spacing_mut().item_spacing.y = 8.0;
         let highlight = ui.painter().add(Shape::Noop);
         let mut active = None;
@@ -3796,12 +3793,8 @@ impl App {
         let enabled = self.configs.iter().filter(|c| c.enabled).count();
         let chips = [
             (Tab::Configs, "設定", (enabled > 0).then_some(enabled), theme::ACCENT),
-            (Tab::Packs, "パック", Some(self.catalog.packs.len()), theme::HIGHLIGHT),
-            (Tab::Lookup, "ID検索", None, if self.accounts.is_empty() { theme::MUTED } else { theme::WARN }),
+            (Tab::Packs, "サウンド", Some(self.catalog.packs.len()), theme::HIGHLIGHT),
             (Tab::Account, "アカウント", None, if self.accounts.is_empty() { theme::MUTED } else { theme::OK }),
-            (Tab::Lab, "ラボ", None, if self.lab_job.is_some() { theme::DANGER } else { theme::MUTED }),
-            (Tab::Skies, "空", None, if self.sky_job.is_some() { theme::WARN } else { theme::HIGHLIGHT }),
-            (Tab::Guide, "ガイド", None, theme::OK),
             (Tab::Info, "情報", None, if self.update.is_some() { theme::HIGHLIGHT } else { theme::MUTED }),
         ];
         self.chips(ui, &chips, actions);
@@ -4416,7 +4409,11 @@ impl App {
     }
 
     fn packs_page(&mut self, ui: &mut egui::Ui, actions: &mut Vec<Action>) {
-        self.page_header(ui, "パック", "公開されているパックの一覧です。適用すると設定をダウンロードし、変更内容を表示してから読み込みます。");
+        self.page_header(
+            ui,
+            "サウンド",
+            "Rivals のヒット音・キル音・ヘッドショット音だけを変えるパックです。適用すると、変更内容を表示してから書き込みます。",
+        );
         let fetching = self.catalog_job.is_some();
         ui.horizontal(|ui| {
             if ui.add_enabled(!fetching, egui::Button::new("更新")).on_hover_text("一覧を取り直す").clicked() {
@@ -4427,6 +4424,16 @@ impl App {
                 ui.label(egui::RichText::new("パック一覧を取得中").color(theme::MUTED));
             }
         });
+        if !self.configs.is_empty() {
+            ui.add_space(6.0);
+            if ui
+                .add_enabled(!fetching, egui::Button::new("全部元に戻す"))
+                .on_hover_text("適用した設定を全部外して、差し替えた音を元の音に戻します")
+                .clicked()
+            {
+                actions.push(Action::RemoveAllConfigs);
+            }
+        }
         ui.add_space(8.0);
         // Until the list has arrived once, placeholders stand where its cards will be.
         if fetching && !self.catalog_fetched {

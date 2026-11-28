@@ -1,12 +1,12 @@
 {
   "packs": [
     {
-      "id": "uchi-test",
-      "name": "Rivals 基本パック",
+      "id": "rivals-sounds",
+      "name": "Rivals サウンドパック",
       "author": "TRS",
       "game": "RIVALS",
-      "description": "テクスチャを消して軽量化し、ヘッドショット音をベルに変える基本パック。空は「空」タブから変えます。",
-      "config": "packs/uchi-test.json"
+      "description": "ヒット音・キル音・ヘッドショット音だけを変える、音専用のパックです。テクスチャには触りません。",
+      "config": "packs/rivals-sounds.json"
     },
     {
       "id": "determination",
