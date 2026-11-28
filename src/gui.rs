@@ -1891,11 +1891,10 @@ impl App {
             }
             Action::SignOut(id) => self.sign_out(id),
             Action::UseAccount(id) => self.accounts.set_active(id).map(|()| String::new()),
-            Action::RunLookup | Action::LookupFor(_) if self.accounts.is_empty() => Err(anyhow!("Sign in first: fetching IDs needs an account")),
             Action::RunLookup => {
                 let ids = lookup::parse_ids(&self.lookup_input);
                 if ids.is_empty() {
-                    Err(anyhow!("Type an asset ID first: a number such as 16530229616"))
+                    Err(anyhow!("先にアセットIDを入力してください（例：16530229616）"))
                 } else {
                     self.start_lookup(ctx, ids);
                     Ok(String::new())
@@ -3794,6 +3793,7 @@ impl App {
         let chips = [
             (Tab::Configs, "設定", (enabled > 0).then_some(enabled), theme::ACCENT),
             (Tab::Packs, "サウンド", Some(self.catalog.packs.len()), theme::HIGHLIGHT),
+            (Tab::Lookup, "ID検索", None, theme::MUTED),
             (Tab::Account, "アカウント", None, if self.accounts.is_empty() { theme::MUTED } else { theme::OK }),
             (Tab::Info, "情報", None, if self.update.is_some() { theme::HIGHLIGHT } else { theme::MUTED }),
         ];
@@ -4201,35 +4201,22 @@ impl App {
         );
         if self.accounts.is_empty() {
             card(ui, self.entrance(ui.ctx(), 1), |ui| {
-                ui.label(egui::RichText::new("アカウントを追加するまでロック中").size(17.0).strong().color(theme::WARN));
-                let why = "Fetching an ID asks Roblox for the asset as a signed-in player. Sounds and many other assets are only given to them, so \
-                           without an account there is nothing to fetch. Browsing, previews and the rest of TRS Cache work as before.";
+                ui.label(egui::RichText::new("アカウントなしで使えます").size(17.0).strong().color(theme::OK));
+                let why = "音の多くはRobloxが直接渡してくれません。その場合は、長さの近いキャッシュ音を候補として並べるので、再生して目的の音を選んでください。";
                 ui.add(egui::Label::new(egui::RichText::new(why).color(theme::TEXT)).wrap());
-                ui.add(
-                    egui::Label::new(egui::RichText::new("メインアカウントでも使えますが、サブアカウント推奨です。").strong().color(theme::DANGER))
-                        .wrap(),
-                );
-                ui.add_space(4.0);
-                if ui.add(primary_button("Go to the Account page")).clicked() {
-                    actions.push(Action::ShowTab(Tab::Account));
-                }
             });
-            return;
+            ui.add_space(8.0);
         }
         let idle = self.busy().is_none();
         ui.horizontal(|ui| {
-            let field = ui.add(
-                egui::TextEdit::singleline(&mut self.lookup_input).hint_text("Asset IDs, links or rbxassetid:// addresses").desired_width(420.0),
-            );
+            let field =
+                ui.add(egui::TextEdit::singleline(&mut self.lookup_input).hint_text("アセットID、リンク、rbxassetid://").desired_width(420.0));
             let entered = field.lost_focus() && ui.input(|i| i.key_pressed(egui::Key::Enter));
-            if (ui.add_enabled(idle, primary_button("Fetch")).clicked() || entered) && idle {
+            if (ui.add_enabled(idle, primary_button("取得")).clicked() || entered) && idle {
                 actions.push(Action::RunLookup);
             }
             if !self.lookup_found.is_empty()
-                && ui
-                    .button("Copy fingerprints")
-                    .on_hover_text("What is known about these IDs, in the form the fingerprints section of packs.json takes")
-                    .clicked()
+                && ui.button("フィンガープリントをコピー").on_hover_text("このIDについて分かった事を、パック用の形式でコピーします").clicked()
             {
                 actions.push(Action::CopyFingerprints);
             }
@@ -4243,10 +4230,7 @@ impl App {
         ui.add_space(8.0);
         if self.lookup_found.is_empty() {
             card(ui, self.entrance(ui.ctx(), 1), |ui| {
-                let about = "Images, meshes, fonts and other public assets are downloaded as a guest, shown here, and matched to your cache. \
-                             Roblox does not hand most sounds out that way. With an account signed in on the Account tab they are asked for again as \
-                             that account. What is still refused is listed as the cached sounds of the right length: play them, pick the one it is, \
-                             and configs that name the ID will work from then on.";
+                let about = "公開されている素材はゲストのまま取得して、キャッシュと結び付けます。音の多くはRobloxが直接渡してくれません。その場合は、長さの近いキャッシュ音を候補として並べるので、再生して目的の音を選んでください。選んだ時点で、そのIDを使う設定が効くようになります。";
                 ui.add(egui::Label::new(egui::RichText::new(about).color(theme::MUTED)).wrap());
             });
             return;
@@ -4272,12 +4256,12 @@ impl App {
                 if let Some((kind, body)) = &found.file {
                     ui.horizontal(|ui| {
                         theme::pill(ui, kind, theme::kind_color(kind));
-                        ui.label(format!("Roblox handed it out: {}", human_size(body.len() as u64)));
-                        if ui.button("Save as...").clicked() {
+                        ui.label(format!("Robloxから取得できました：{}", human_size(body.len() as u64)));
+                        if ui.button("名前を付けて保存...").clicked() {
                             actions.push(Action::SaveFetched(index));
                         }
                         if format::is_audio(kind) {
-                            let label = if playing == Some(fetched_id(found.id)) { "Pause" } else { "Play" };
+                            let label = if playing == Some(fetched_id(found.id)) { "一時停止" } else { "再生" };
                             if ui.button(label).clicked() {
                                 actions.push(Action::PlayFetched(index));
                             }
@@ -4293,21 +4277,19 @@ impl App {
                 match &found.outcome {
                     Outcome::Known | Outcome::Exact | Outcome::Rendition => {
                         ui.horizontal(|ui| {
-                            theme::pill(ui, "In your cache", theme::OK);
-                            ui.label(egui::RichText::new("Configs that name this ID will find it.").color(theme::MUTED));
+                            theme::pill(ui, "キャッシュ内にあり", theme::OK);
+                            ui.label(egui::RichText::new("このIDを使う設定が、この記録を見つけられます。").color(theme::MUTED));
                         });
                     }
                     Outcome::NotCached => {
                         ui.label(
-                            egui::RichText::new("Known, but not in your cache right now. It will be recognised when Roblox downloads it.")
+                            egui::RichText::new("IDは分かりましたが、今のキャッシュにはありません。Robloxがダウンロードすれば認識されます。")
                                 .color(theme::MUTED),
                         );
                     }
-                    Outcome::Gone => drop(ui.colored_label(theme::WARN, "Roblox has no asset with this ID.")),
-                    Outcome::Withheld => {
-                        drop(ui.colored_label(theme::WARN, "This is a 3D model or mesh. TRS Cache does not download or swap those."))
-                    }
-                    Outcome::Failed(why) => drop(ui.colored_label(theme::DANGER, format!("The lookup failed: {why}"))),
+                    Outcome::Gone => drop(ui.colored_label(theme::WARN, "RobloxにこのIDのアセットはありません。")),
+                    Outcome::Withheld => drop(ui.colored_label(theme::WARN, "これは3Dモデル／メッシュです。TRS Cacheでは扱いません。")),
+                    Outcome::Failed(why) => drop(ui.colored_label(theme::DANGER, format!("照会に失敗しました：{why}"))),
                     Outcome::Denied(_) => self.pick_by_ear(ui, found, playing, actions),
                 }
             });
@@ -4316,51 +4298,45 @@ impl App {
 
     /// For an ID Roblox would not hand out: the cached sounds it could be, to play and choose from.
     fn pick_by_ear(&self, ui: &mut egui::Ui, found: &Found, playing: Option<Id>, actions: &mut Vec<Action>) {
-        ui.colored_label(theme::WARN, "Roblox keeps this one to the game it belongs to.");
+        ui.colored_label(theme::WARN, "この音はRobloxがゲーム専用に保持していて、直接は渡してくれません。");
         if self.accounts.is_empty() {
-            ui.horizontal(|ui| {
-                ui.label(egui::RichText::new("Adding an account may get it, if the account can reach it.").color(theme::MUTED));
-                if ui.small_button("Account").clicked() {
-                    actions.push(Action::ShowTab(Tab::Account));
-                }
-            });
+            ui.label(egui::RichText::new("下の候補から、耳で聞いて選んでください。").color(theme::MUTED));
         } else {
-            ui.label(egui::RichText::new("Your account cannot reach it either, so pick it by ear below.").color(theme::MUTED));
+            ui.label(egui::RichText::new("アカウントでも取得できませんでした。下の候補から、耳で聞いて選んでください。").color(theme::MUTED));
         }
         // With nothing known about it, a refused asset is taken to be a sound: those are the ones Roblox keeps back.
         if found.details.is_some() && !found.is_sound() {
-            let how = "To tie it to an entry by hand: find the entry under Browse, type this ID in its Asset ID box and press Tag.";
+            let how = "このIDは音ではないため、耳で選ぶ対象外です。";
             ui.add(egui::Label::new(egui::RichText::new(how).color(theme::MUTED)).wrap());
             return;
         }
         let about = found.details.as_ref().and_then(|d| d.seconds);
         let candidates: Vec<&Sound> = lookup::candidates(&self.lookup_sounds, about).into_iter().filter(|s| self.index.contains_key(&s.id)).collect();
-        let length = about.map_or(String::new(), |seconds| format!(" about {seconds} s long"));
+        let length = about.map_or(String::new(), |seconds| format!("（約{seconds}秒）"));
         if candidates.is_empty() {
-            let none = format!("No cached sound{length} is free to be it. Play the game with TRS Cache running so Roblox downloads the sound, then fetch this ID again.");
+            let none = format!(
+                "該当するキャッシュ音がありません{length}。TRS Cacheを開いたままゲームでその音を鳴らしてから、もう一度このIDを取得してください。"
+            );
             ui.add(egui::Label::new(egui::RichText::new(none).color(theme::MUTED)).wrap());
             return;
         }
-        let which = format!(
-            "It is one of these {}{length}. Play them and pick the one it is.",
-            format::count(candidates.len(), "cached sound", "cached sounds")
-        );
+        let which = format!("候補はこの{}件です{length}。再生して、目的の音を選んでください。", candidates.len());
         ui.add(egui::Label::new(which).wrap());
         egui::ScrollArea::vertical().id_salt(("candidates", found.id)).max_height(230.0).show(ui, |ui| {
             for sound in candidates {
                 ui.horizontal(|ui| {
-                    let label = if playing == Some(sound.id) { "Pause" } else { "Play" };
+                    let label = if playing == Some(sound.id) { "一時停止" } else { "再生" };
                     if ui.button(label).clicked() {
                         actions.push(Action::PlaySound(sound.id));
                     }
-                    if ui.button("This is it").on_hover_text("Tie the asset ID to this entry").clicked() {
+                    if ui.button("これだ").on_hover_text("この記録にアセットIDを結び付ける").clicked() {
                         actions.push(Action::Pick(found.id, sound.id));
                     }
-                    let seconds = sound.seconds.map_or("length unknown".to_string(), |s| format!("{s:.2} s"));
+                    let seconds = sound.seconds.map_or("長さ不明".to_string(), |s| format!("{s:.2} s"));
                     ui.label(egui::RichText::new(seconds).monospace());
                     ui.label(egui::RichText::new(human_size(sound.size)).color(theme::MUTED));
-                    ui.label(egui::RichText::new(format!("last used {}", format_time_ms(sound.atime))).color(theme::MUTED).small());
-                    if ui.small_button("Show").on_hover_text("Open this entry under Browse").clicked() {
+                    ui.label(egui::RichText::new(format!("最終使用 {}", format_time_ms(sound.atime))).color(theme::MUTED).small());
+                    if ui.small_button("表示").on_hover_text("この記録を開く").clicked() {
                         actions.push(Action::ShowEntry(sound.id));
                     }
                 });
