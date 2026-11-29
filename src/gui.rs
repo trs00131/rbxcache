@@ -2728,14 +2728,14 @@ impl App {
                 ui.memory_mut(|m| m.request_focus(search_id));
             }
             let kind_text = self.kind_filter.unwrap_or("All types");
-            let kind = egui::ComboBox::from_id_salt("kind").selected_text(kind_text).height(420.0).show_ui(ui, |ui| {
+            let _kind = egui::ComboBox::from_id_salt("kind").selected_text(kind_text).height(420.0).show_ui(ui, |ui| {
                 changed |= ui.selectable_value(&mut self.kind_filter, None, "All types").changed();
                 for &(kind, n) in self.kinds.iter().filter(|(kind, _)| self.tab.holds(kind)) {
                     changed |= ui.selectable_value(&mut self.kind_filter, Some(kind), format!("{kind}  ({n})")).changed();
                 }
             });
             let category_text = self.category_filter.map_or("All categories".to_string(), |c| format!("{c} {}", category_name(c)));
-            let category = egui::ComboBox::from_id_salt("category").selected_text(category_text).show_ui(ui, |ui| {
+            let _category = egui::ComboBox::from_id_salt("category").selected_text(category_text).show_ui(ui, |ui| {
                 changed |= ui.selectable_value(&mut self.category_filter, None, "All categories").changed();
                 for &(c, n) in &self.categories {
                     changed |= ui.selectable_value(&mut self.category_filter, Some(c), format!("{c} {}  ({n})", category_name(c))).changed();
@@ -4715,6 +4715,7 @@ impl App {
         if busy.is_none() {
             (self.busy_since, self.quiet) = (None, false);
         }
+        let _ = now;
         return;
         #[allow(unreachable_code)]
         let (pinned, stay) = motion::splash_override();
