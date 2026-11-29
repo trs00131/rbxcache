@@ -2741,10 +2741,6 @@ impl App {
                     changed |= ui.selectable_value(&mut self.category_filter, Some(c), format!("{c} {}  ({n})", category_name(c))).changed();
                 }
             });
-            // Search and the two filters are their own shapes, so the glow goes round each one.
-            for rect in [search.rect, kind.response.rect, category.response.rect] {
-                ui.painter().add(theme::glow_pop(ui.ctx(), rect, CornerRadius::same(7)));
-            }
             if changed {
                 self.rebuild_view();
             }
@@ -3679,7 +3675,7 @@ impl App {
         ui.add_space(4.0);
         ui.horizontal(|ui| {
             ui.add_space(10.0);
-            ui.label(egui::RichText::new("TRS").font(egui::FontId::new(27.0, theme::wordmark_font())).color(theme::SPLASH_INK));
+            ui.label(egui::RichText::new("TRS Cache").size(17.0).strong().color(theme::TEXT));
         });
         ui.horizontal(|ui| {
             ui.add_space(11.0);
@@ -3765,7 +3761,6 @@ impl App {
             let at = egui::pos2(rect.right() - 16.0, rect.center().y - 8.0);
             painter.text(at, egui::Align2::RIGHT_CENTER, count.to_string(), egui::FontId::proportional(12.0), alpha(theme::MUTED, t));
         }
-        painter.add(theme::glow_pop(ui.ctx(), rect.shrink2(Vec2::new(6.0, 4.0)), CornerRadius::same(8)));
         if response.clicked() {
             actions.push(Action::ShowTab(row.opens));
         }
@@ -3893,7 +3888,7 @@ impl App {
         ui.scope(|ui| {
             ui.set_opacity(t);
             ui.add_space((1.0 - t) * 12.0);
-            ui.label(egui::RichText::new(title).font(egui::FontId::new(30.0, theme::wordmark_font())).color(theme::SPLASH_INK));
+            ui.label(egui::RichText::new(title).size(24.0).strong().color(theme::TEXT));
             ui.add(egui::Label::new(egui::RichText::new(about).color(theme::MUTED)).wrap());
         });
         ui.add_space(14.0);
@@ -4468,7 +4463,7 @@ impl App {
         ui.scope(|ui| {
             ui.set_opacity(t);
             ui.add_space((1.0 - t) * 12.0);
-            ui.label(egui::RichText::new("TRS").font(egui::FontId::new(46.0, theme::wordmark_font())).color(theme::SPLASH_INK));
+            ui.label(egui::RichText::new("TRS Cache").size(28.0).strong().color(theme::TEXT));
             ui.label(
                 egui::RichText::new(format!("TRS Cache {}  -  Robloxのアセットキャッシュを、その場所で編集する", update::CURRENT))
                     .color(theme::MUTED),
@@ -4715,6 +4710,13 @@ impl App {
 
         let now = ctx.input(|i| i.time);
         let busy = self.busy();
+        // TRS Cache keeps loading plain: no branded splash screen.
+        self.splash = None;
+        if busy.is_none() {
+            (self.busy_since, self.quiet) = (None, false);
+        }
+        return;
+        #[allow(unreachable_code)]
         let (pinned, stay) = motion::splash_override();
         match (&mut self.splash, &busy) {
             (None, Some(_)) => {

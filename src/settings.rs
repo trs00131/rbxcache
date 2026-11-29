@@ -43,7 +43,7 @@ impl Default for Settings {
     fn default() -> Self {
         Self {
             close_to_tray: true,
-            animations: true,
+            animations: false,
             watch: true,
             configs: Vec::new(),
             winners: BTreeMap::new(),
